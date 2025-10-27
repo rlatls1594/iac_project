@@ -41,18 +41,18 @@ variable "database_subnets" {
   type        = list(any)
 }
 
-variable "cluster_name" {
-  description = "EKS Cluster Name"
-  type        = string
-}
+# variable "cluster_name" {
+#   description = "EKS Cluster Name"
+#   type        = string
+# }
 
-variable "cluster_version" {
-  description = "EKS Cluster Version"
-  type        = string
-}
+# variable "cluster_version" {
+#   description = "EKS Cluster Version"
+#   type        = string
+# }
 
-variable "cluster_admin" {
-  description = "Cluster Admin IAM User Account ID"
-  type        = string
-}
+# variable "cluster_admin" {
+#   description = "Cluster Admin IAM User Account ID"
+#   type        = string
+# }
 

@@ -5,12 +5,6 @@ terraform {
       version = "~> 5.0"
     }
   }
-
-  backend "s3" {
-    bucket = "my-terraform-state"
-    key    = "stage/vpc/terraform.tfstate"
-    region = "ap-northeast-2"
-  }
 }
 
 provider "aws" {
@@ -19,7 +13,10 @@ provider "aws" {
 }
 
 module "vpc" {
-  source   = "../../modules/aws-vpc"
-  env      = "stage"
-  vpc_cidr = "10.10.0.0/16"
+  source   = "../../../modules/aws-vpc"
+  # env      = "stage"
+  cidr             = "10.10.0.0/16"
+  public_subnets   = ["10.10.1.0/24", "10.10.2.0/24"]
+  private_subnets  = ["10.10.3.0/24", "10.10.4.0/24"]
+  database_subnets = ["10.10.5.0/24", "10.10.6.0/24"]
 }

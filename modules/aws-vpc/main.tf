@@ -2,7 +2,7 @@
 module "vpc" {
   source           = "terraform-aws-modules/vpc/aws"
   version          = "5.1.1"
-  name             = "eks_vpc"
+  name             = "my_vpc"
   azs              = local.azs
   cidr             = local.cidr
   public_subnets   = local.public_subnets
@@ -72,8 +72,8 @@ resource "aws_instance" "BastionHost" {
   key_name                    = data.aws_key_pair.EC2-Key.key_name
   subnet_id                   = module.vpc.public_subnets[1]
   associate_public_ip_address = true
-  vpc_security_group_ids      = [module.BastionHost_SG.security_group_id, data.aws_eks_cluster.cluster.vpc_config[0].cluster_security_group_id]
-  depends_on                  = [module.eks]
+  vpc_security_group_ids      = [module.BastionHost_SG.security_group_id]
+  # depends_on                  = [module.eks]
   tags = {
     Name = "BastionHost_Instance"
   }
@@ -115,7 +115,7 @@ module "NAT_SG" {
 # NAT Instance ENI(Elastic Network Interface)
 resource "aws_network_interface" "NAT_ENI" {
   subnet_id         = module.vpc.public_subnets[0]
-  private_ips       = ["192.168.1.50"]
+  private_ips       = ["10.10.1.50"]
   security_groups   = [module.NAT_SG.security_group_id]
   source_dest_check = false
 
