@@ -1,38 +1,3 @@
-# RDS SG
-module "RDS_SG" {
-  source          = "terraform-aws-modules/security-group/aws"
-  version         = "5.1.0"
-  name            = "RDS_SG"
-  description     = "DB Port Allow"
-  vpc_id          = data.terraform_remote_state.vpc_remote_data.outputs.vpc_id
-  use_name_prefix = "false"
-
-  ingress_with_cidr_blocks = [
-    {
-      from_port   = var.db_port
-      to_port     = var.db_port
-      protocol    = local.tcp_protocol
-      description = "DB Port Allow"
-      cidr_blocks = data.terraform_remote_state.vpc_remote_data.outputs.private_subnets[0]
-    },
-    {
-      from_port   = var.db_port
-      to_port     = var.db_port
-      protocol    = local.tcp_protocol
-      description = "DB Port Allow"
-      cidr_blocks = data.terraform_remote_state.vpc_remote_data.outputs.private_subnets[1]
-    }
-  ]
-
-  egress_with_cidr_blocks = [
-    {
-      from_port   = local.any_port
-      to_port     = local.any_port
-      protocol    = local.any_protocol
-      cidr_blocks = local.all_network
-    }
-  ]
-}
 
 module "rds" {
   source                              = "terraform-aws-modules/rds/aws"
