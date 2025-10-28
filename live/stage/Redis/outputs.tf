@@ -1,31 +1,24 @@
-# outputs.tf
-
-# output "redis_sg_id" {
+# output "redis_security_group_id" {
 #   description = "The ID of the Redis Security Group"
-#   value       = aws_security_group.redis_sg.id
-# }
-
-# output "redis_sg_name" {
-#   description = "The name of the Redis Security Group"
-#   value       = aws_security_group.redis_sg.name
+#   value       = module.redis.redis_sg_id
 # }
 
 # output "redis_subnet_group_name" {
 #   description = "The name of the Redis Subnet Group"
-#   value       = aws_elasticache_subnet_group.redis_subnet_group.name
-# }
-
-# output "redis_subnet_group_description" {
-#   description = "The description of the Redis Subnet Group"
-#   value       = aws_elasticache_subnet_group.redis_subnet_group.description
+#   value       = module.redis.redis_subnet_group_name
 # }
 
 # output "redis_replication_group_id" {
 #   description = "The ID of the Redis Replication Group"
-#   value       = aws_elasticache_replication_group.redis.replication_group_id
+#   value       = module.redis.redis_replication_group_id
 # }
 
-# output "redis_replication_group_status" {
-#   description = "The status of the Redis Replication Group"
-#   value       = aws_elasticache_replication_group.redis.status
+# output "redis_cluster_endpoint" {
+#   description = "The endpoint of the Redis cluster"
+#   value       = module.redis.redis_cluster_endpoint
+# }
+
+# output "redis_cluster_port" {
+#   description = "The port of the Redis cluster"
+#   value       = module.redis.redis_cluster_port
 # }
