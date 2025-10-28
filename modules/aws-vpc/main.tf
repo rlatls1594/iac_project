@@ -115,7 +115,7 @@ module "NAT_SG" {
 # NAT Instance ENI(Elastic Network Interface)
 resource "aws_network_interface" "NAT_ENI" {
   subnet_id         = module.vpc.public_subnets[0]
-  private_ips       = ["10.10.1.50"]
+  private_ips       = ["192.168.1.50"]
   security_groups   = [module.NAT_SG.security_group_id]
   source_dest_check = false
 

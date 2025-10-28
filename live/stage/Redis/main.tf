@@ -7,6 +7,15 @@ terraform {
       version = "~> 5.0"
     }
   }
+  backend "s3" {
+    bucket         = "myterraform-bucket-state-lake"
+    key            = "stage/redis/terraform.tfstate"
+    region         = "ap-northeast-2"
+    profile        = "admin_user"
+    dynamodb_table = "myTerraform-bucket-lock-lake"
+    encrypt        = true
+  }
+
 }
 
 provider "aws" {
@@ -15,16 +24,16 @@ provider "aws" {
 }
 
 module "redis" {
-  source                    = "../../../modules/aws-redis"  # 모듈 경로
-  name                      = "my-redis-cluster"
-  vpc_id                    = "vpc-0656d8b4a2360fd9b"
-  allowed_cidr_blocks       = ["10.0.0.0/16"]
-  subnet_ids                = ["subnet-0096918efa5d82fa7", "subnet-09f93c3edc8f2d605"]
-  tags                      = { "Environment" = "prod", "Name" = "my-redis-cluster" }
+  source              = "../../../modules/aws-redis" # 모듈 경로
+  name                = "my-redis-cluster"
+  vpc_id              = "vpc-0656d8b4a2360fd9b"
+  allowed_cidr_blocks = ["192.168.30.0/16"]
+  subnet_ids          = ["subnet-0096918efa5d82fa7", "subnet-09f93c3edc8f2d605"]
+  tags                = { "Environment" = "prod", "Name" = "my-redis-cluster" }
   # engine_version            = "6.x"
-  node_type                 = "cache.t3.micro"
+  node_type = "cache.t3.micro"
   # num_cache_clusters        = 2
-  parameter_group_name      = "default.redis6.x"
+  parameter_group_name = "default.redis6.x"
   # automatic_failover_enabled = true
   # multi_az_enabled          = true
   transit_encryption_enabled = false
