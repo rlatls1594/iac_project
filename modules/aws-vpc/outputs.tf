@@ -13,6 +13,16 @@ output "database_subnets" {
   description = "Database_Subnets Output"
 }
 
+output "public_subnets" {
+  value       = module.vpc.public_subnets
+  description = "Database_Subnets Output"
+}
+
+output "private_subnets" {
+  value       = module.vpc.private_subnets
+  description = "Database_Subnets Output"
+}
+
 output "database_subnet_group" {
   value       = module.vpc.database_subnet_group
   description = "Database_Subnet_Group Output"
@@ -21,4 +31,9 @@ output "database_subnet_group" {
 output "bastionhost_ip" {
   value       = aws_eip.BastionHost_eip.public_ip
   description = "BastionHost IP Address Output"
+}
+
+output "bastionhost_sg_id" {
+  value       = module.BastionHost_SG.security_group_id
+  description = "Security group ID for Bastion host"
 }
