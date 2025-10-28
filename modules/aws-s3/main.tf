@@ -1,18 +1,3 @@
-terraform {
-  required_providers {
-    aws = {
-      source  = "hashicorp/aws"
-      version = "~> 5.0"
-    }
-  }
-}
-
-provider "aws" {
-  region  = "ap-northeast-2"
-  profile = "admin_user"
-}
-
-
 # AWS S3 Bucket 생성 및 라이프사이클 설정
 resource "aws_s3_bucket" "terraform_state" {
   bucket = "myterraform-bucket-state-lake-${var.environment}"
