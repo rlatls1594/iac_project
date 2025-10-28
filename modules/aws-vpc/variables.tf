@@ -32,3 +32,8 @@ variable "database_subnets" {
   description = "VPC Database Subnets"
   type        = list(any)
 }
+
+variable "environment" {
+  description = "배포 환경 이름 (예: stage, prod)"
+  type        = string
+}
