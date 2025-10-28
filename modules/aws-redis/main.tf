@@ -58,11 +58,11 @@ resource "aws_elasticache_subnet_group" "redis_subnet_group" {
 resource "aws_elasticache_replication_group" "redis" {
   replication_group_id       = "${var.name}-replication-group"
   description                = "Redis replication group"
-  engine                     = "redis"
-  engine_version             = var.engine_version
+  engine                     = "valkey" 
+  engine_version             = "7.2" #var.engine_version
   node_type                  = var.node_type
   num_cache_clusters         = var.num_cache_clusters
-  parameter_group_name       = var.parameter_group_name
+  # parameter_group_name       = var.parameter_group_name
   port                       = 6379
   automatic_failover_enabled = var.automatic_failover_enabled
   multi_az_enabled           = var.multi_az_enabled
