@@ -1,11 +1,18 @@
+# variables.tf
+
 variable "name" {
-  description = "Base name for Redis resources"
+  description = "Name for the resources"
   type        = string
 }
 
 variable "vpc_id" {
-  description = "VPC ID where Redis will be deployed"
+  description = "VPC ID where resources will be created"
   type        = string
+}
+
+variable "allowed_cidr_blocks" {
+  description = "Allowed CIDR blocks for Redis security group"
+  type        = list(string)
 }
 
 variable "subnet_ids" {
@@ -13,62 +20,55 @@ variable "subnet_ids" {
   type        = list(string)
 }
 
-variable "allowed_cidr_blocks" {
-  description = "CIDR blocks allowed to connect to Redis"
-  type        = list(string)
-  default     = ["10.0.0.0/16"]
-}
-
-variable "node_type" {
-  description = "Instance type for Redis nodes"
-  type        = string
-  default     = "cache.t3.micro"
-}
-
-variable "num_cache_clusters" {
-  description = "Number of cache nodes"
-  type        = number
-  default     = 1
+variable "tags" {
+  description = "Tags to be applied to the resources"
+  type        = map(string)
+  default     = {}
 }
 
 variable "engine_version" {
   description = "Redis engine version"
   type        = string
-  default     = "7.0"
+  default     = "6.x"
+}
+
+variable "node_type" {
+  description = "Redis node type"
+  type        = string
+  default     = "cache.t3.micro"
+}
+
+variable "num_cache_clusters" {
+  description = "Number of cache clusters for Redis"
+  type        = number
+  default     = 2
 }
 
 variable "parameter_group_name" {
   description = "Redis parameter group name"
   type        = string
-  default     = "default.redis7"
 }
 
 variable "automatic_failover_enabled" {
-  description = "Whether to enable automatic failover"
+  description = "Enable automatic failover for Redis replication group"
   type        = bool
-  default     = false
+  default     = true
 }
 
 variable "multi_az_enabled" {
-  description = "Whether to enable Multi-AZ"
+  description = "Enable Multi-AZ for Redis replication group"
   type        = bool
-  default     = false
+  default     = true
 }
 
 variable "transit_encryption_enabled" {
-  description = "Enable in-transit encryption"
+  description = "Enable transit encryption for Redis"
   type        = bool
   default     = false
 }
 
 variable "at_rest_encryption_enabled" {
-  description = "Enable at-rest encryption"
+  description = "Enable at rest encryption for Redis"
   type        = bool
   default     = false
-}
-
-variable "tags" {
-  description = "Tags to apply to all resources"
-  type        = map(string)
-  default     = {}
 }

@@ -1,24 +1,48 @@
-# provider "aws" {
-#   region = "ap-northeast-2"
+# main.tf
+
+terraform {
+  required_providers {
+    aws = {
+      source  = "hashicorp/aws"
+      version = "~> 5.0"
+    }
+  }
+}
+
+provider "aws" {
+  region  = "ap-northeast-2"
+  profile = "admin_user"
+}
+
+module "redis" {
+  source                    = "../../../modules/aws-redis"  # 모듈 경로
+  name                      = "my-redis-cluster"
+  vpc_id                    = "vpc-0656d8b4a2360fd9b"
+  allowed_cidr_blocks       = ["10.0.0.0/16"]
+  subnet_ids                = ["subnet-0096918efa5d82fa7", "subnet-09f93c3edc8f2d605"]
+  tags                      = { "Environment" = "prod", "Name" = "my-redis-cluster" }
+  # engine_version            = "6.x"
+  node_type                 = "cache.t3.micro"
+  # num_cache_clusters        = 2
+  parameter_group_name      = "default.redis6.x"
+  # automatic_failover_enabled = true
+  # multi_az_enabled          = true
+  transit_encryption_enabled = false
+  at_rest_encryption_enabled = false
+}
+
+# output "redis_security_group_id" {
+#   description = "The ID of the Redis Security Group"
+#   value       = module.redis.redis_sg_id
 # }
 
-# module "redis" {
-#   source = "../../../modules/redis"
-
-#   name        = "prod-redis"
-#   vpc_id      = "vpc-xxxxxxxx"
-#   subnet_ids  = ["subnet-aaaaaaa", "subnet-bbbbbbb"]
-#   allowed_cidr_blocks = ["10.0.0.0/16"]
-
-#   node_type   = "cache.t3.micro"
-#   num_cache_clusters = 1
-
-#   tags = {
-#     Environment = "prod"
-#     Project     = "iac_project"
-#   }
+# output "redis_subnet_group_name" {
+#   description = "The name of the Redis Subnet Group"
+#   value       = module.redis.redis_subnet_group_name
 # }
 
-# output "redis_primary_endpoint" {
-#   value = module.redis.redis_primary_endpoint
+# output "redis_replication_group_id" {
+#   description = "The ID of the Redis Replication Group"
+#   value       = module.redis.redis_replication_group_id
 # }
+
