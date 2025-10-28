@@ -33,7 +33,7 @@ module "eks" {
     ]
   public_subnets    = data.terraform_remote_state.vpc_remote_data.outputs.public_subnets
   bastionhost_sg_id = data.terraform_remote_state.vpc_remote_data.outputs.bastionhost_sg_id
-  cluster_name      = "my-eks"
+  cluster_name      = "my-eks-"
   cluster_version   = "1.30"
   cluster_admin     = data.aws_iam_user.EKS_Admin_ID.user_id
 }
