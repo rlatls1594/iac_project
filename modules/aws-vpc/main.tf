@@ -174,3 +174,27 @@ resource "aws_route" "private_subnet_2" {
   depends_on             = [module.vpc, aws_instance.NAT_Instance]
 }
 
+resource "aws_security_group" "rds_sg" {
+  name        = "${var.environment}-rds-sg"
+  description = "Security group for RDS"
+  vpc_id      = module.vpc.vpc_id
+
+  ingress {
+    from_port   = 3306
+    to_port     = 3306
+    protocol    = "tcp"
+    cidr_blocks = ["10.10.0.0/16"] # 내부망 CIDR, 필요시 수정
+  }
+
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+
+  tags = {
+    Name        = "${var.environment}-rds-sg"
+    Environment = var.environment
+  }
+}
