@@ -26,9 +26,9 @@ provider "aws" {
 module "redis" {
   source              = "../../../modules/aws-redis" # 모듈 경로
   name                = "my-redis-cluster"
-  vpc_id              = "vpc-0656d8b4a2360fd9b"
-  allowed_cidr_blocks = ["192.168.30.0/16"]
-  subnet_ids          = ["subnet-0096918efa5d82fa7", "subnet-09f93c3edc8f2d605"]
+  vpc_id = data.terraform_remote_state.vpc_remote_data.outputs.vpc_id
+  allowed_cidr_blocks = ["192.168.0.0/16"]
+  subnet_ids          = data.terraform_remote_state.vpc_remote_data.outputs.private_subnets
   tags                = { "Environment" = "prod", "Name" = "my-redis-cluster" }
   # engine_version            = "6.x"
   node_type = "cache.t3.micro"
