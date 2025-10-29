@@ -4,7 +4,7 @@ terraform {
     key            = "stage/vpc/terraform.tfstate"
     region         = "ap-northeast-2"
     profile        = "admin_user"
-    dynamodb_table = "myTerraform-bucket-lock-lake-stage"
+    dynamodb_table = "myTerraform-bucket-lock-lake"
     encrypt        = true
   }
   required_providers {
