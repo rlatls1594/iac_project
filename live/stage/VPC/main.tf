@@ -7,6 +7,7 @@ terraform {
     dynamodb_table = "myTerraform-bucket-lock-lake"
     encrypt        = true
   }
+  
   required_providers {
     aws = {
       source  = "hashicorp/aws"
