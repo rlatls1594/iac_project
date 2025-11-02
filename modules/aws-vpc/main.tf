@@ -67,8 +67,8 @@ data "aws_key_pair" "EC2-Key" {
 # BastionHost Instance
 # EKS Cluster SG : data.aws_eks_cluster.cluster.vpc_config[0].cluster_security_group_id 
 resource "aws_instance" "BastionHost" {
-  ami                         = "ami-0eb63419e063fe627"
-  instance_type               = "t2.micro"
+  ami                         = "ami-0f985edc13b7285fb"
+  instance_type               = "t3.medium"
   key_name                    = data.aws_key_pair.EC2-Key.key_name
   subnet_id                   = module.vpc.public_subnets[1]
   associate_public_ip_address = true
