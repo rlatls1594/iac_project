@@ -52,12 +52,22 @@ module "BastionHost_SG" {
 }
 
 # BastionHost EIP
+# resource "aws_eip" "BastionHost_eip" {
+#   instance = aws_instance.BastionHost.id
+#   tags = {
+#     Name = "BastionHost_EIP"
+#   }
+# }
+
 resource "aws_eip" "BastionHost_eip" {
-  instance = aws_instance.BastionHost.id
+  count    = length(aws_instance.BastionHost)
+  instance = aws_instance.BastionHost[count.index].id
+
   tags = {
-    Name = "BastionHost_EIP"
+    Name = "BastionHost_EIP-${count.index}"
   }
 }
+
 
 # BastionHost Key-Pair DataSource
 data "aws_key_pair" "EC2-Key" {
@@ -67,8 +77,9 @@ data "aws_key_pair" "EC2-Key" {
 # BastionHost Instance
 # EKS Cluster SG : data.aws_eks_cluster.cluster.vpc_config[0].cluster_security_group_id 
 resource "aws_instance" "BastionHost" {
+  count                       = 2  
   ami                         = "ami-0eb63419e063fe627"
-  instance_type               = "t2.micro"
+  instance_type               = "t3.medium"
   key_name                    = data.aws_key_pair.EC2-Key.key_name
   subnet_id                   = module.vpc.public_subnets[1]
   associate_public_ip_address = true
@@ -127,7 +138,7 @@ resource "aws_network_interface" "NAT_ENI" {
 # NAT Instance 
 resource "aws_instance" "NAT_Instance" {
   ami           = "ami-00295862c013bede0"
-  instance_type = "t2.micro"
+  instance_type = "t3.micro"
   depends_on    = [aws_network_interface.NAT_ENI]
 
   network_interface {
@@ -174,27 +185,27 @@ resource "aws_route" "private_subnet_2" {
   depends_on             = [module.vpc, aws_instance.NAT_Instance]
 }
 
-resource "aws_security_group" "rds_sg" {
-  name        = "${var.environment}-rds-sg"
-  description = "Security group for RDS"
-  vpc_id      = module.vpc.vpc_id
+# resource "aws_security_group" "rds_sg" {
+#   name        = "${var.environment}-rds-sg"
+#   description = "Security group for RDS"
+#   vpc_id      = module.vpc.vpc_id
 
-  ingress {
-    from_port   = 3306
-    to_port     = 3306
-    protocol    = "tcp"
-    cidr_blocks = ["10.10.0.0/16"] # 내부망 CIDR, 필요시 수정
-  }
+#   ingress {
+#     from_port   = 3306
+#     to_port     = 3306
+#     protocol    = "tcp"
+#     cidr_blocks = ["192.168.0.0/16"] # 내부망 CIDR, 필요시 수정
+#   }
 
-  egress {
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
+#   egress {
+#     from_port   = 0
+#     to_port     = 0
+#     protocol    = "-1"
+#     cidr_blocks = ["0.0.0.0/0"]
+#   }
 
-  tags = {
-    Name        = "${var.environment}-rds-sg"
-    Environment = var.environment
-  }
-}
+#   tags = {
+#     Name        = "${var.environment}-rds-sg"
+#     Environment = var.environment
+#   }
+# }

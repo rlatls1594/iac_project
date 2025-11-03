@@ -1,52 +1,27 @@
-variable "identifier" {
-  description = "RDS instance identifier"
+variable "environment" {
+  description = "Environment name (e.g. dev, stage, prod)"
   type        = string
 }
 
-variable "engine" {
-  description = "RDS engine type"
+variable "vpc_id" {
+  description = "VPC ID"
   type        = string
-  default     = "mysql"
 }
 
-variable "engine_version" {
-  description = "RDS engine version"
-  type        = string
-  default     = "5.7"
-}
-
-variable "instance_class" {
-  description = "RDS instance class"
-  type        = string
-  default     = "db.t3.micro"
-}
-
-variable "allocated_storage" {
-  description = "Allocated storage in GB"
-  type        = number
-  default     = 5
-}
-
-variable "multi_az" {
-  description = "Multi-AZ deployment"
-  type        = bool
-  default     = false
-}
-
-# DB 계정 정보
 variable "db_name" {
   description = "Database name"
   type        = string
 }
 
 variable "db_username" {
-  description = "Database username"
+  description = "Master username"
   type        = string
 }
 
 variable "db_password" {
-  description = "Database password"
+  description = "Master password"
   type        = string
+  sensitive   = true
 }
 
 variable "db_port" {
@@ -55,65 +30,87 @@ variable "db_port" {
   default     = 3306
 }
 
-# 네트워크
-variable "vpc_id" {
-  description = "VPC ID"
+variable "engine" {
+  description = "Database engine type"
   type        = string
+  default     = "mysql"
 }
 
-variable "db_subnet_group_name" {
-  description = "DB subnet group name"
+variable "engine_version" {
+  description = "Engine version"
   type        = string
+  default     = "5.7"
 }
 
-variable "subnet_ids" {
-  description = "Subnet IDs for DB"
-  type        = list(string)
+variable "instance_class" {
+  description = "Instance type for DB"
+  type        = string
+  default     = "db.t3.micro"
 }
 
-variable "vpc_security_group_ids" {
-  description = "VPC security group IDs"
-  type        = list(string)
+variable "allocated_storage" {
+  description = "Storage (GB)"
+  type        = number
+  default     = 5
 }
 
-# Parameter & Option Group
+variable "multi_az" {
+  description = "Enable Multi-AZ?"
+  type        = bool
+  default     = false
+}
+
+variable "iam_auth" {
+  description = "Enable IAM DB authentication?"
+  type        = bool
+  default     = true
+}
+
+variable "skip_final_snapshot" {
+  description = "Skip final snapshot on destroy?"
+  type        = bool
+  default     = true
+}
+
 variable "family" {
-  description = "DB parameter group family"
+  description = "Parameter group family"
   type        = string
-}
-
-variable "parameters" {
-  description = "DB parameters"
-  type        = list(object({ name = string, value = string }))
+  default     = "mysql5.7"
 }
 
 variable "major_engine_version" {
   description = "Major engine version"
   type        = string
+  default     = "5.7"
 }
 
-# 태그
+variable "parameters" {
+  description = "List of parameter overrides"
+  type        = list(map(string))
+  default = [
+    { name = "character_set_client", value = "utf8mb4" },
+    { name = "character_set_server", value = "utf8mb4" }
+  ]
+}
+
+variable "db_subnet_group_name" {
+  description = "RDS DB subnet group name"
+  type        = string
+}
+
+variable "subnet_ids" {
+  description = "List of subnet IDs for DB"
+  type        = list(string)
+}
+
+variable "allowed_cidrs" {
+  description = "List of CIDRs allowed to connect to DB"
+  type        = list(string)
+  default     = ["192.168.0.0/16"]
+}
+
 variable "tags" {
-  description = "Tags for DB"
+  description = "Common tags for resources"
   type        = map(string)
   default     = {}
-}
-
-# 삭제 시 최종 스냅샷 여부
-variable "skip_final_snapshot" {
-  description = "RDS 삭제 시 final snapshot 생성 여부"
-  type        = bool
-  default     = false
-}
-
-# IAM DB 인증 사용 여부
-variable "iam_database_authentication_enabled" {
-  description = "IAM DB 인증 사용 여부"
-  type        = bool
-  default     = true
-}
-
-variable "environment" {
-  description = "환경 이름 (stage/prod)"
-  type        = string
 }

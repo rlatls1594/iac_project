@@ -39,4 +39,58 @@ module "eks" {
 }
 
 
+# resource "aws_iam_role" "django_irsa" {
+#   name = "django-app-secret-access-role"
 
+#   assume_role_policy = data.aws_iam_policy_document.irsa_assume.json
+# }
+
+# data "aws_iam_policy_document" "irsa_assume" {
+#   statement {
+#     actions = ["sts:AssumeRoleWithWebIdentity"]
+
+#     principals {
+#       type        = "Federated"
+#       identifiers = [module.eks.oidc_provider_arn]
+#     }
+
+#     condition {
+#       test     = "StringEquals"
+#       variable = "${replace(module.eks.cluster_oidc_issuer_url, "https://", "")}:sub"
+#       values   = ["system:serviceaccount:board:secret-access"]
+#     }
+#   }
+# }
+
+# resource "aws_iam_role_policy_attachment" "django_secret_attach" {
+#   role       = aws_iam_role.django_irsa.name
+#   policy_arn = aws_iam_policy.secret_read.arn
+# }
+
+
+
+# data "aws_iam_policy_document" "secret_read" {
+#   statement {
+#     actions   = ["secretsmanager:GetSecretValue"]
+#     resources = ["arn:aws:secretsmanager:ap-northeast-2:914296864199:secret:django-app-secrets*"]
+#   }
+# }
+
+# resource "aws_iam_policy" "secret_read" {
+#   name   = "django-app-secrets-read"
+#   policy = data.aws_iam_policy_document.secret_read.json
+# }
+
+# module "irsa_secret_access" {
+#   source      = "../../../modules/aws-sm"
+#   role_name   = "django-app-secret-access-role"
+#   attach_policies = [aws_iam_policy.secret_read.arn]
+
+#   oidc_providers = {
+#     my_eks = module.eks.oidc_provider_arn
+#   }
+
+#   oidc_fully_qualified_subjects = [
+#     "system:serviceaccount:board:secret-access"
+#   ]
+# }

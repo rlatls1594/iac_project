@@ -23,6 +23,8 @@ provider "aws" {
   profile = "admin_user"
 }
 
+
+
 module "redis" {
   source              = "../../../modules/aws-redis" # 모듈 경로
   name                = "my-redis-cluster"
