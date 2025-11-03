@@ -1,19 +1,35 @@
-# RDS 인스턴스 주소
-output "db_instance_address" {
-  value       = module.rds.db_instance_address
-  description = "RDS instance address"
+#####################################
+# Outputs for RDS Primary + Replica
+#####################################
+
+output "rds_primary_endpoint" {
+  description = "Primary RDS endpoint"
+  value       = module.rds_primary.db_instance_endpoint
 }
 
-# DB 엔드포인트 주소
-output "db_endpoint" {
-  value       = module.rds.db_instance_endpoint
-  description = "RDS endpoint"
+output "rds_primary_address" {
+  description = "Primary RDS address (hostname)"
+  value       = module.rds_primary.db_instance_address
 }
 
-# DB 포트
-output "db_port" {
-  value       = module.rds.db_instance_port
-  description = "RDS port"
+output "rds_primary_port" {
+  description = "Primary RDS port"
+  value       = module.rds_primary.db_instance_port
+}
+
+output "rds_replica_endpoint" {
+  description = "Replica RDS endpoint"
+  value       = module.rds_replica.db_instance_endpoint
+}
+
+output "rds_replica_address" {
+  description = "Replica RDS address (hostname)"
+  value       = module.rds_replica.db_instance_address
+}
+
+output "rds_replica_port" {
+  description = "Replica RDS port"
+  value       = module.rds_replica.db_instance_port
 }
 
 output "rds_sg_id" {

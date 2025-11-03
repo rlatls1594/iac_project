@@ -1,6 +1,5 @@
-# 환경 이름(stage/prod)
 variable "environment" {
-  description = "환경 이름"
+  description = "Deployment environment (e.g., dev, stage, prod)"
   type        = string
-  default     = "stage" # stage 환경 기준
+  default     = "stage"
 }

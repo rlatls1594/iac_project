@@ -28,10 +28,16 @@ output "database_subnet_group" {
   description = "Database_Subnet_Group Output"
 }
 
+# output "bastionhost_ip" {
+#   value       = aws_eip.BastionHost_eip[count.index].public_ip
+#   description = "BastionHost IP Address Output"
+# }
+
 output "bastionhost_ip" {
-  value       = aws_eip.BastionHost_eip.public_ip
-  description = "BastionHost IP Address Output"
+  value       = [for eip in aws_eip.BastionHost_eip : eip.public_ip]
+  description = "BastionHost IP Address List"
 }
+
 
 output "bastionhost_sg_id" {
   value       = module.BastionHost_SG.security_group_id

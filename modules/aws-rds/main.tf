@@ -1,56 +1,80 @@
-# RDS 인스턴스 생성
-module "rds" {
+# Primary RDS
+module "rds_primary" {
   source  = "terraform-aws-modules/rds/aws"
   version = "6.1.1"
 
-  # RDS 기본 설정
   identifier                          = "${var.environment}-app1-db"
-  engine                              = "mysql"
-  engine_version                      = "5.7"
-  instance_class                       = "db.t3.micro"
-  allocated_storage                    = 5
-  multi_az                             = false
-  iam_database_authentication_enabled  = true
-  manage_master_user_password          = false
-  skip_final_snapshot                  = false
+  engine                              = var.engine
+  engine_version                      = var.engine_version
+  instance_class                      = var.instance_class
+  allocated_storage                   = var.allocated_storage
+  multi_az                            = var.multi_az
+  iam_database_authentication_enabled = var.iam_auth
+  manage_master_user_password         = false
+  skip_final_snapshot                 = var.skip_final_snapshot
+
+  backup_retention_period = 10
+  backup_window = "00:00-01:00"
 
   # DB 파라미터 그룹
-  family          = "mysql5.7"
-  parameters = [
-    { name = "character_set_client", value = "utf8mb4" },
-    { name = "character_set_server", value = "utf8mb4" }
-  ]
-  major_engine_version = "5.7"
+  family               = var.family
+  major_engine_version = var.major_engine_version
+  parameters           = var.parameters
 
-  # DB 정보 (변수로 직접 전달)
-  db_name   = var.db_name
-  username  = var.db_username
-  password  = var.db_password  # ✅ 수정됨
-  port      = var.db_port
+  # DB 정보
+  db_name  = var.db_name
+  username = var.db_username
+  password = var.db_password
+  port     = var.db_port
 
   # 네트워크
-  db_subnet_group_name   = data.terraform_remote_state.vpc_remote_data.outputs.database_subnet_group
-  subnet_ids             = data.terraform_remote_state.vpc_remote_data.outputs.database_subnets
-  vpc_security_group_ids = [aws_security_group.rds.id]  # ✅ 수정됨
+  db_subnet_group_name   = var.db_subnet_group_name
+  subnet_ids             = var.subnet_ids
+  vpc_security_group_ids = [aws_security_group.rds.id]
 
-  # 태그
-  tags = {
-    Environment = var.environment
-    Project     = "app1"
-  }
+  tags = merge(var.tags, {
+    Role = "primary"
+  })
 }
 
-# RDS용 Security Group
+# Read Replica
+module "rds_replica" {
+  source  = "terraform-aws-modules/rds/aws"
+  version = "6.1.1"
+
+  identifier          = "${var.environment}-app1-db-replica"
+  replicate_source_db = module.rds_primary.db_instance_arn
+  instance_class      = var.instance_class
+  engine              = var.engine
+  engine_version      = var.engine_version
+  skip_final_snapshot = true
+  publicly_accessible = false
+
+  depends_on = [ module.rds_primary ]
+
+  family               = "mysql5.7"
+  major_engine_version = "5.7"
+
+  db_subnet_group_name   = var.db_subnet_group_name
+  subnet_ids             = var.subnet_ids
+  vpc_security_group_ids = [aws_security_group.rds.id]
+
+  tags = merge(var.tags, {
+    Role = "replica"
+  })
+}
+
+# Security Group
 resource "aws_security_group" "rds" {
   name        = "${var.environment}-rds-sg"
   description = "Security group for RDS"
-  vpc_id = var.vpc_id #"vpc-047d414f7c03068ee"
+  vpc_id      = var.vpc_id
 
   ingress {
     from_port   = 3306
     to_port     = 3306
     protocol    = "tcp"
-    cidr_blocks = ["10.10.0.0/16"]
+    cidr_blocks = var.allowed_cidrs
   }
 
   egress {
@@ -64,4 +88,3 @@ resource "aws_security_group" "rds" {
     Name = "${var.environment}-rds-sg"
   }
 }
-
