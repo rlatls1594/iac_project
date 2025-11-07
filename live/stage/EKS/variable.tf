@@ -14,7 +14,7 @@ locals {
   #   all_network      = "0.0.0.0/0"
 
   cluster_name    = "my-eks-test"
-  cluster_version = "1.30"
+  cluster_version = "1.31"
   cluster_admin   = data.aws_iam_user.EKS_Admin_ID.user_id
 
   # EKS Cluster OIDC 추출 

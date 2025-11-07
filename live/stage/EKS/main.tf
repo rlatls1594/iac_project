@@ -7,11 +7,14 @@ terraform {
     dynamodb_table = "myTerraform-bucket-lock-lake"
     encrypt        = true
   }
+
+  required_version = ">=1.8.0"
+
   required_providers {
-    aws = {
-      source  = "hashicorp/aws"
-      version = "~> 5.0"
-    }
+    aws        = { source = "hashicorp/aws", version = "~> 5.0" }
+    kubernetes = { source = "hashicorp/kubernetes", version = ">= 2.38.0" } # needs kubernetes_manifest
+    http       = { source = "hashicorp/http", version = "~> 3.4" }
+    kubectl = { source  = "alekc/kubectl", version = "~> 2.0" }
   }
 }
 
@@ -46,6 +49,13 @@ provider "helm" {
   }
 }
 
+provider "kubectl" {
+  host                   = data.aws_eks_cluster.cluster.endpoint
+  token                  = data.aws_eks_cluster_auth.cluster.token
+  cluster_ca_certificate = base64decode(data.aws_eks_cluster.cluster.certificate_authority[0].data)
+  load_config_file       = false
+}
+
 data "aws_iam_user" "EKS_Admin_ID" {
   user_name = "admin"
 }
@@ -62,6 +72,20 @@ module "eks" {
   cluster_name      = local.cluster_name
   cluster_version   = local.cluster_version
   cluster_admin     = data.aws_iam_user.EKS_Admin_ID.user_id
+}
+
+# # helm-test namespace create
+
+resource "kubernetes_manifest" "helm_test_namespace" {
+  manifest = {
+    apiVersion = "v1"
+    kind       = "Namespace"
+    metadata = {
+      name = "helm-test"
+    }
+  }
+
+  depends_on = [module.eks]
 }
 
 # # AWS Load Balancer Controller IRSA Configuration
@@ -230,6 +254,288 @@ resource "helm_release" "external_dns" {
     }
   ]
 }
+
+# # # ================================================================================
+# # # secret role Configuration
+
+# # 1. secret-read-policy Policy Create
+
+data "local_file" "secret_read_policy_json" {
+  filename = "${path.module}/../../../iam_policy/secret-read-policy.json"
+}
+
+resource "aws_iam_policy" "secret_read_policy" {
+  name        = "django-secret-read"
+  description = "policy to allow access to read secrets"
+  policy      = data.local_file.secret_read_policy_json.content
+}
+
+# # 2. eks-secret-access-role Create & Trust relationship / Policy Attachment 
+
+data "template_file" "eks_secret_access_role_json" {
+  template = file("${path.module}/../../../iam_role/EKSSecretAccessRoleAssumeRole.json")
+  vars = {
+    account_id = data.aws_caller_identity.current.account_id
+    region     = data.aws_region.current.name
+    cluster_id = local.cluster_id
+  }
+}
+
+resource "aws_iam_role" "eks_secret_access_role" {
+  name               = "eks-secret-access-role"
+  assume_role_policy = data.template_file.eks_secret_access_role_json.rendered
+}
+
+resource "aws_iam_role_policy_attachment" "eks_secret_access_role_policy_attachment" {
+  policy_arn = aws_iam_policy.secret_read_policy.arn
+  role       = aws_iam_role.eks_secret_access_role.name
+}
+
+# # # ================================================================================
+# # # secret access service account
+
+# # Kubernetes Service Account for secret-access
+resource "kubernetes_service_account" "secret-access_sa" {
+  metadata {
+    name      = "secret-access"
+    namespace = "helm-test"
+    annotations = {
+      "eks.amazonaws.com/role-arn" = aws_iam_role.eks_secret_access_role.arn
+    }
+  }
+
+  depends_on = [
+    module.eks,
+    kubernetes_manifest.helm_test_namespace,
+    aws_iam_role.eks_secret_access_role
+  ]
+}
+
+# # # ================================================================================
+# # # Secret Store CRD CSI Configuration
+
+resource "helm_release" "csi_secrets_store" {
+  name             = "csi-secrets-store"
+  repository       = "https://kubernetes-sigs.github.io/secrets-store-csi-driver/charts"
+  chart            = "secrets-store-csi-driver"
+  namespace        = "kube-system"
+  create_namespace = false
+  wait             = true
+  
+  set = [
+    {
+      name  = "syncSecret.enabled"
+      value = "true"
+    }
+  ]
+  
+}
+
+# # # ================================================================================
+# # # AWS Provder installation
+
+data "local_file" "aws_provider_sa" {
+  filename = "${path.module}/../../../aws-provider-manifests/00-sa.yaml"
+}
+
+
+resource "kubectl_manifest" "aws_provider_sa" {
+  yaml_body  = data.local_file.aws_provider_sa.content
+  depends_on = [helm_release.csi_secrets_store]
+}
+
+#####
+
+data "local_file" "aws_provider_cr" {
+  filename = "${path.module}/../../../aws-provider-manifests/10-clusterrole.yaml"
+}
+
+resource "kubectl_manifest" "aws_provider_cr" {
+  yaml_body  = data.local_file.aws_provider_cr.content
+  depends_on = [helm_release.csi_secrets_store]
+}
+
+#####
+
+data "local_file" "aws_provider_crb" {
+  filename = "${path.module}/../../../aws-provider-manifests/11-clusterrolebinding.yaml"
+}
+
+resource "kubectl_manifest" "aws_provider_crb" {
+  yaml_body = data.local_file.aws_provider_crb.content
+  depends_on = [
+    helm_release.csi_secrets_store,
+    kubectl_manifest.aws_provider_sa,
+    kubectl_manifest.aws_provider_cr,
+  ]
+}
+
+####
+data "local_file" "aws_provider_ds" {
+  filename = "${path.module}/../../../aws-provider-manifests/20-daemonset.yaml"
+}
+
+resource "kubectl_manifest" "aws_provider_ds" {
+  yaml_body = data.local_file.aws_provider_ds.content
+  depends_on = [
+    helm_release.csi_secrets_store,
+    kubectl_manifest.aws_provider_sa,
+    kubectl_manifest.aws_provider_cr,
+    kubectl_manifest.aws_provider_crb,
+  ]
+}
+
+# # # # ================================================================================
+# # # # secretproviderclass configuration
+
+###version 1##################
+
+# resource "kubectl_manifest" "django_app_secretproviderclass" {
+#   yaml_body = <<-YAML
+# apiVersion: secrets-store.csi.x-k8s.io/v1
+# kind: SecretProviderClass
+# metadata:
+#   name: django-settings-secrets
+#   namespace: helm-test
+# spec:
+#   provider: aws
+#   parameters:
+#     region: ap-northeast-2
+#     objects: |
+#       - objectName: "django-settings-secrets"
+#         objectType: "secretsmanager"
+#         # objectStage: "AWSCURRENT"   # optional
+#         jmesPath:
+#           - path: SECRET_KEY
+#             objectAlias: django_secret_key
+#           - path: DB_NAME
+#             objectAlias: db_name
+#           - path: DB_USER
+#             objectAlias: db_user
+#           - path: DB_PASSWORD
+#             objectAlias: db_password
+#           - path: DB_HOST
+#             objectAlias: db_host
+#           - path: DB_PORT
+#             objectAlias: db_port
+#           - path: AWS_ACCESS_KEY_ID
+#             objectAlias: aws_access_key_id
+#           - path: AWS_SECRET_ACCESS_KEY
+#             objectAlias: aws_secret_access_key
+#           - path: EMAIL_HOST_USER
+#             objectAlias: email_host_user
+#           - path: EMAIL_HOST_PASSWORD
+#             objectAlias: email_host_password
+#           - path: REDIS_HOST
+#             objectAlias: redis_host
+#   # If you want a Kubernetes Secret mirrored (optional):
+#   # secretObjects:
+#   #   - secretName: django-app-secret-k8s
+#   #     type: Opaque
+#   #     data:
+#   #       - objectName: django_secret_key
+#   #         key: SECRET_KEY
+#   #       - objectName: db_name
+#   #         key: DB_NAME
+#   YAML
+
+#   depends_on = [
+#     module.eks,
+#     kubernetes_manifest.helm_test_namespace,       # if you manage the ns via kubectl_manifest
+#     helm_release.csi_secrets_store,             # CRDs/driver from Helm
+#     # swap this to your new provider resources if you stopped using the old installer:
+#     kubectl_manifest.aws_provider_ds           # or whatever you named SA/CR/CRB/DS
+#   ]
+# }
+
+######Version 1 end#######
+
+
+
+###version 2##################
+resource "kubectl_manifest" "django_app_secretproviderclass" {
+  yaml_body = <<-YAML
+apiVersion: secrets-store.csi.x-k8s.io/v1
+kind: SecretProviderClass
+metadata:
+  name: django-settings-secrets
+  namespace: helm-test
+spec:
+  provider: aws
+  parameters:
+    region: ap-northeast-2
+    objects: |
+      - objectName: "django-settings-secrets"
+        objectType: "secretsmanager"
+        objectStage: "AWSCURRENT"
+        jmesPath:
+          - path: DJANGO_SECRET_KEY
+            objectAlias: DJANGO_SECRET_KEY
+          - path: DB_NAME
+            objectAlias: DB_NAME
+          - path: DB_USER
+            objectAlias: DB_USER
+          - path: DB_PASSWORD
+            objectAlias: DB_PASSWORD
+          - path: DB_HOST
+            objectAlias: DB_HOST
+          - path: DB_PORT
+            objectAlias: DB_PORT
+          - path: AWS_ACCESS_KEY_ID
+            objectAlias: AWS_ACCESS_KEY_ID
+          - path: AWS_SECRET_ACCESS_KEY
+            objectAlias: AWS_SECRET_ACCESS_KEY
+          - path: EMAIL_HOST_USER
+            objectAlias: EMAIL_HOST_USER
+          - path: EMAIL_HOST_PASSWORD
+            objectAlias: EMAIL_HOST_PASSWORD
+          - path: REDIS_HOST
+            objectAlias: REDIS_HOST
+
+  # Optional — mirror objects into a Kubernetes Secret
+  secretObjects:
+    - secretName: django-settings-secrets
+      type: Opaque
+      data:
+        - key: DJANGO_SECRET_KEY
+          objectName: DJANGO_SECRET_KEY
+        - key: DB_NAME
+          objectName: DB_NAME
+        - key: DB_USER
+          objectName: DB_USER
+        - key: DB_PASSWORD
+          objectName: DB_PASSWORD
+        - key: DB_HOST
+          objectName: DB_HOST
+        - key: DB_PORT
+          objectName: DB_PORT
+        - key: AWS_ACCESS_KEY_ID
+          objectName: AWS_ACCESS_KEY_ID
+        - key: AWS_SECRET_ACCESS_KEY
+          objectName: AWS_SECRET_ACCESS_KEY
+        - key: EMAIL_HOST_USER
+          objectName: EMAIL_HOST_USER
+        - key: EMAIL_HOST_PASSWORD
+          objectName: EMAIL_HOST_PASSWORD
+        - key: REDIS_HOST
+          objectName: REDIS_HOST
+YAML
+
+  depends_on = [
+    module.eks,
+    kubernetes_manifest.helm_test_namespace,       # if you manage the ns via kubectl_manifest
+    helm_release.csi_secrets_store,             # CRDs/driver from Helm
+    # swap this to your new provider resources if you stopped using the old installer:
+    kubectl_manifest.aws_provider_ds           # or whatever you named SA/CR/CRB/DS
+  ]
+}
+
+######Version 2 end#######
+
+
+
+
+
 
 # # # ================================================================================
 # # # AutoScaling Group IRSA Configuration
