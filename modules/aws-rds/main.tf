@@ -13,8 +13,10 @@ module "rds_primary" {
   manage_master_user_password         = false
   skip_final_snapshot                 = var.skip_final_snapshot
 
-  backup_retention_period = 10
+  backup_retention_period = 1
   backup_window = "00:00-01:00"
+
+  allow_major_version_upgrade = true  
 
   # DB 파라미터 그룹
   family               = var.family
@@ -52,8 +54,10 @@ module "rds_replica" {
 
   depends_on = [ module.rds_primary ]
 
-  family               = "mysql5.7"
-  major_engine_version = "5.7"
+  family               = "mysql8.0"
+  major_engine_version = "8.0"
+
+  allow_major_version_upgrade = true  
 
   db_subnet_group_name   = var.db_subnet_group_name
   subnet_ids             = var.subnet_ids

@@ -185,27 +185,68 @@ resource "aws_route" "private_subnet_2" {
   depends_on             = [module.vpc, aws_instance.NAT_Instance]
 }
 
-# resource "aws_security_group" "rds_sg" {
-#   name        = "${var.environment}-rds-sg"
-#   description = "Security group for RDS"
-#   vpc_id      = module.vpc.vpc_id
 
-#   ingress {
-#     from_port   = 3306
-#     to_port     = 3306
-#     protocol    = "tcp"
-#     cidr_blocks = ["192.168.0.0/16"] # 내부망 CIDR, 필요시 수정
-#   }
+############################################
+### VPN 설정
 
-#   egress {
-#     from_port   = 0
-#     to_port     = 0
-#     protocol    = "-1"
-#     cidr_blocks = ["0.0.0.0/0"]
-#   }
+# VPC Data Source
+data "aws_vpc" "main" {
+  id = module.vpc.vpc_id
+}
 
-#   tags = {
-#     Name        = "${var.environment}-rds-sg"
-#     Environment = var.environment
-#   }
-# }
+# Private Subnet Data Source
+data "aws_subnet" "private" {
+  id = module.vpc.private_subnets[0]  # Use the appropriate subnet from your module output
+}
+
+# ──────────────────────────────
+# Client VPN Endpoint
+# ──────────────────────────────
+resource "aws_ec2_client_vpn_endpoint" "vpn_endpoint" {
+  description            = "Client VPN"
+  server_certificate_arn = var.server_certificate_arn  # 인증서 ARN
+  client_cidr_block      = "10.200.0.0/22"
+  authentication_options {
+    type                       = "certificate-authentication"
+    root_certificate_chain_arn = var.client_certificate_arn  # 클라이언트 인증서 ARN
+  }
+
+  connection_log_options {
+    enabled = false
+  }
+
+  split_tunnel = true
+  dns_servers  = ["8.8.8.8", "8.8.4.4"]
+
+  tags = {
+    Name = "client-vpn-endpoint"
+  }
+
+}
+
+# ──────────────────────────────
+# Client VPN과 Subnet 연결
+# ──────────────────────────────
+resource "aws_ec2_client_vpn_network_association" "vpn_association" {
+  client_vpn_endpoint_id = aws_ec2_client_vpn_endpoint.vpn_endpoint.id
+  subnet_id              = module.vpc.private_subnets[0]  # 첫 번째 private subnet에 연결
+}
+
+# ──────────────────────────────
+# Authorization Rule (모든 사용자에게 접근 허용)
+# ──────────────────────────────
+resource "aws_ec2_client_vpn_authorization_rule" "vpn_authorization" {
+  client_vpn_endpoint_id = aws_ec2_client_vpn_endpoint.vpn_endpoint.id
+  target_network_cidr    = data.aws_vpc.main.cidr_block
+  authorize_all_groups   = true
+  description            = "Allow all users"
+}
+
+# ──────────────────────────────
+# Route 설정
+# ──────────────────────────────
+resource "aws_ec2_client_vpn_route" "vpn_route" {
+  client_vpn_endpoint_id = aws_ec2_client_vpn_endpoint.vpn_endpoint.id
+  destination_cidr_block = data.aws_vpc.main.cidr_block
+  target_vpc_subnet_id   = data.aws_subnet.private.id
+}

@@ -15,10 +15,10 @@ module "eks" {
   # EKS Worker Node 정의 ( ManagedNode방식 / Launch Template 자동 구성 )
   eks_managed_node_groups = {
     EKS_Worker_Node = {
-      instance_types = ["t3.small"]
-      min_size       = 2
-      max_size       = 3
-      desired_size   = 2
+      instance_types = ["t3.medium"]
+      min_size       = 3
+      max_size       = 5
+      desired_size   = 4
     }
   }
 

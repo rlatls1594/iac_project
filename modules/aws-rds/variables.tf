@@ -39,7 +39,7 @@ variable "engine" {
 variable "engine_version" {
   description = "Engine version"
   type        = string
-  default     = "5.7"
+  default     = "8.0"
 }
 
 variable "instance_class" {
@@ -75,13 +75,13 @@ variable "skip_final_snapshot" {
 variable "family" {
   description = "Parameter group family"
   type        = string
-  default     = "mysql5.7"
+  default     = "mysql8.0"
 }
 
 variable "major_engine_version" {
   description = "Major engine version"
   type        = string
-  default     = "5.7"
+  default     = "8.0"
 }
 
 variable "parameters" {

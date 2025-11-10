@@ -47,8 +47,8 @@ module "app1_rds" {
   db_password = "RDSterraform123!"
   db_port     = 3306
 
-  db_subnet_group_name   = data.terraform_remote_state.vpc_remote_data.outputs.database_subnet_group
-  subnet_ids             = data.terraform_remote_state.vpc_remote_data.outputs.database_subnets
+  db_subnet_group_name = data.terraform_remote_state.vpc_remote_data.outputs.database_subnet_group
+  subnet_ids           = data.terraform_remote_state.vpc_remote_data.outputs.database_subnets
 
   tags = {
     Environment = var.environment

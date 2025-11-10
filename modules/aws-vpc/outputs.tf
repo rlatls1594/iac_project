@@ -43,3 +43,14 @@ output "bastionhost_sg_id" {
   value       = module.BastionHost_SG.security_group_id
   description = "Security group ID for Bastion host"
 }
+
+
+output "vpn_endpoint_id" {
+  description = "The ID of the VPN endpoint"
+  value       = aws_ec2_client_vpn_endpoint.vpn_endpoint.id
+}
+
+output "vpn_endpoint_dns" {
+  description = "The DNS of the VPN endpoint"
+  value       = aws_ec2_client_vpn_endpoint.vpn_endpoint.dns_name
+}

@@ -34,7 +34,7 @@ module "eks" {
   public_subnets    = data.terraform_remote_state.vpc_remote_data.outputs.public_subnets
   bastionhost_sg_id = data.terraform_remote_state.vpc_remote_data.outputs.bastionhost_sg_id
   cluster_name      = "my-eks-"
-  cluster_version   = "1.30"
+  cluster_version   = "1.31" #1.31은 2025년 11월 26일 standard support 종료되어 extended support로 전환됨, extended support로 전환될 경우 비용이 많이 발생하기 때문에 주의
   cluster_admin     = data.aws_iam_user.EKS_Admin_ID.user_id
 }
 

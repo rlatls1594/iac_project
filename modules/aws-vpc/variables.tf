@@ -37,3 +37,24 @@ variable "environment" {
   description = "배포 환경 이름 (예: stage, prod)"
   type        = string
 }
+
+
+variable "vpc_id" {
+  description = "The ID of the VPC where the VPN is deployed"
+  type        = string
+}
+
+# variable "private_subnet_id" {
+#   description = "The ID of the private subnet for VPN connections"
+#   type        = string
+# }
+
+variable "server_certificate_arn" {
+  description = "The ARN of the server certificate for the VPN"
+  type        = string
+}
+
+variable "client_certificate_arn" {
+  description = "The ARN of the client certificate for the VPN"
+  type        = string
+}
