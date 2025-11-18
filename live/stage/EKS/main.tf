@@ -291,6 +291,119 @@ resource "aws_iam_role_policy_attachment" "eks_secret_access_role_policy_attachm
   role       = aws_iam_role.eks_secret_access_role.name
 }
 
+
+# # # ================================================================================
+# # # CloudFront IAM Role & Policy
+
+data "local_file" "cloudfront_policy_json" {
+  filename = "${path.module}/../../../iam_policy/CloudFrontPolicy.json"
+}
+
+resource "aws_iam_policy" "cloudfront_policy" {
+  name        = "CloudFrontPolicy"
+  description = "Policy for CloudFront management"
+  policy      = data.local_file.cloudfront_policy_json.content
+}
+
+data "template_file" "cloudfront_role_json" {
+  template = file("${path.module}/../../../iam_role/CloudFrontAssumeRole.json")
+}
+
+resource "aws_iam_role" "cloudfront_role" {
+  name               = "CloudFrontAssumeRole"
+  assume_role_policy = data.template_file.cloudfront_role_json.rendered
+}
+
+resource "aws_iam_role_policy_attachment" "cloudfront_policy_attach" {
+  policy_arn = aws_iam_policy.cloudfront_policy.arn
+  role       = aws_iam_role.cloudfront_role.name
+}
+
+
+# # # ================================================================================
+# # # WAFv2 IAM Role & Policy
+
+data "local_file" "wafv2_policy_json" {
+  filename = "${path.module}/../../../iam_policy/Wafv2Policy.json"
+}
+
+resource "aws_iam_policy" "wafv2_policy" {
+  name        = "Wafv2Policy"
+  description = "Policy for AWS WAFv2 management"
+  policy      = data.local_file.wafv2_policy_json.content
+}
+
+data "template_file" "wafv2_role_json" {
+  template = file("${path.module}/../../../iam_role/Wafv2AssumeRole.json")
+}
+
+resource "aws_iam_role" "wafv2_role" {
+  name               = "Wafv2AssumeRole"
+  assume_role_policy = data.template_file.wafv2_role_json.rendered
+}
+
+resource "aws_iam_role_policy_attachment" "wafv2_policy_attach" {
+  policy_arn = aws_iam_policy.wafv2_policy.arn
+  role       = aws_iam_role.wafv2_role.name
+}
+
+
+# # # ================================================================================
+# # # Route53 IAM Role & Policy
+
+data "local_file" "route53_policy_json" {
+  filename = "${path.module}/../../../iam_policy/Route53Policy.json"
+}
+
+resource "aws_iam_policy" "route53_policy" {
+  name        = "Route53Policy"
+  description = "Policy for Route53 DNS and Hosted Zone management"
+  policy      = data.local_file.route53_policy_json.content
+}
+
+data "template_file" "route53_role_json" {
+  template = file("${path.module}/../../../iam_role/Route53AssumeRole.json")
+}
+
+resource "aws_iam_role" "route53_role" {
+  name               = "Route53AssumeRole"
+  assume_role_policy = data.template_file.route53_role_json.rendered
+}
+
+resource "aws_iam_role_policy_attachment" "route53_policy_attach" {
+  policy_arn = aws_iam_policy.route53_policy.arn
+  role       = aws_iam_role.route53_role.name
+}
+
+
+# # # ================================================================================
+# # # ACM IAM Role & Policy
+
+data "local_file" "acm_policy_json" {
+  filename = "${path.module}/../../../iam_policy/ACMPolicy.json"
+}
+
+resource "aws_iam_policy" "acm_policy" {
+  name        = "ACMPolicy"
+  description = "Policy for ACM certificate management"
+  policy      = data.local_file.acm_policy_json.content
+}
+
+data "template_file" "acm_role_json" {
+  template = file("${path.module}/../../../iam_role/ACMAssumeRole.json")
+}
+
+resource "aws_iam_role" "acm_role" {
+  name               = "ACMAssumeRole"
+  assume_role_policy = data.template_file.acm_role_json.rendered
+}
+
+resource "aws_iam_role_policy_attachment" "acm_policy_attach" {
+  policy_arn = aws_iam_policy.acm_policy.arn
+  role       = aws_iam_role.acm_role.name
+}
+
+
 # # # ================================================================================
 # # # secret access service account
 
